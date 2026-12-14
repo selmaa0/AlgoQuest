@@ -1,0 +1,25 @@
+
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: algoquest-deployment
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: algoquest
+
+  template:
+    metadata:
+      labels:
+        app: algoquest
+
+    spec:
+      containers:
+        - name: algoquest
+          image: antsarako/algoquest:1.0
+          ports:
+            - containerPort: 8080
