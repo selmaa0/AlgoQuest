@@ -1,0 +1,18 @@
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: algoquest-ingress
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: algoquest.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: algoquest-service
+                port:
+                  number: 8080
