@@ -20,6 +20,15 @@ spec:
     spec:
       containers:
         - name: algoquest
-          image: antsarako/algoquest:1.0
+          image: algoquest-challenge:admin-rest-v1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: USER_SERVICE_URL
+              value: http://user-service:8081
           ports:
             - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            periodSeconds: 5
