@@ -2,6 +2,7 @@ package com.algoquest.challenge_service.web;
 
 import com.algoquest.challenge_service.entity.Challenge;
 import com.algoquest.challenge_service.service.ChallengeService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
@@ -29,12 +30,12 @@ public class ChallengeController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Challenge create(@RequestBody Challenge challenge) {
+    public Challenge create(@Valid @RequestBody Challenge challenge) {
         return service.create(challenge);
     }
 
     @PutMapping("/{id}")
-    public Challenge update(@PathVariable Long id, @RequestBody Challenge challenge) {
+    public Challenge update(@PathVariable Long id, @Valid @RequestBody Challenge challenge) {
         return service.update(id, challenge);
     }
 

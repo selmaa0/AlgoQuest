@@ -35,6 +35,8 @@ public class ChallengeService {
         Challenge existing = findById(id);
         existing.setTitle(data.getTitle());
         existing.setDescription(data.getDescription());
+        existing.setExamples(data.getExamples());
+        existing.setConstraints(data.getConstraints());
         existing.setTheme(data.getTheme());
         existing.setDifficulty(data.getDifficulty());
         existing.setPoints(data.getPoints());
