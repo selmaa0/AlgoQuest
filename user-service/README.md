@@ -50,7 +50,7 @@ Depuis la racine du dépôt, avec un cluster Minikube démarré et son contexte 
 
 ```powershell
 rtk docker build -t algoquest-user:local ./user-service
-rtk minikube image load algoquest-user:local
+rtk minikube -p algoquest-dev image load algoquest-user:local
 ```
 
 Créer le Secret `user-service-secrets` dans le même namespace avec `jwt-secret` et `db-password`. La valeur de `jwt-secret` doit être une chaîne Base64 représentant au moins 32 octets aléatoires. Conserver ces valeurs hors du dépôt.
@@ -70,6 +70,16 @@ rtk kubectl get pods,services
 ```
 
 Le StatefulSet PostgreSQL utilise un volume persistant. L’Ingress requiert un contrôleur Traefik configuré avec la classe `traefik`. Pour tester directement le service sans Ingress, utiliser `rtk kubectl port-forward service/user-service 8081:8081`.
+
+Pour reproduire le test des deux API via Traefik sur le profil `algoquest-dev`, exécuter ces commandes à la racine du dépôt.
+
+```powershell
+rtk minikube -p algoquest-dev addons enable traefik
+rtk kubectl --context=algoquest-dev apply -f k8s/deployment.yaml -f k8s/service.yaml -f k8s/ingress.yml
+rtk kubectl --context=algoquest-dev -n kube-system port-forward service/traefik 8083:80
+```
+
+Dans Postman, utiliser `http://127.0.0.1:8083` et l’en-tête `Host: algoquest.local` pour toutes les requêtes. `GET /api/challenges` renvoie les exercices. `POST /api/auth/login` délivre un jeton à un joueur inscrit, puis `GET /api/users/me` renvoie son profil avec ce jeton Bearer.
 
 Le compte de service ne reçoit aucun accès à l’API Kubernetes. Le Role et le RoleBinding donnent un accès en lecture aux ressources du namespace au groupe `algoquest-observers`, à configurer dans le système d’identité du cluster.
 
