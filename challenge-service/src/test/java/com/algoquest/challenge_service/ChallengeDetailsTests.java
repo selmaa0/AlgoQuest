@@ -51,6 +51,7 @@ class ChallengeDetailsTests {
         Long id = challenge.getId();
 
         mvc.perform(put("/api/challenges/{id}", id)
+                .header("Authorization", "Bearer test-admin")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"title":"Updated","description":"Calculer n!","theme":"RECURSIVITE",

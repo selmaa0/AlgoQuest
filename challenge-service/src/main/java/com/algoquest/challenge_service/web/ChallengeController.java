@@ -40,13 +40,18 @@ public class ChallengeController {
     }
 
     @PutMapping("/{id}")
-    public Challenge update(@PathVariable Long id, @Valid @RequestBody Challenge challenge) {
+    public Challenge update(@PathVariable Long id,
+                            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+                            @Valid @RequestBody Challenge challenge) {
+        users.requireAdmin(authorization);
         return service.update(id, challenge);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) {
+    public void delete(@PathVariable Long id,
+                       @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        users.requireAdmin(authorization);
         service.delete(id);
     }
 }

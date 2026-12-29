@@ -4,6 +4,9 @@ import com.algoquest.challenge_service.service.UserServiceClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.doThrow;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,15 +53,35 @@ class ChallengeControllerTests {
             .andExpect(content().string(containsString("Test recursion")));
 
         mvc.perform(put("/api/challenges/{id}", id)
+                .header("Authorization", "Bearer test-admin")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body("Updated challenge", "RECURSIVITE", "MOYEN")))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Updated challenge")));
 
-        mvc.perform(delete("/api/challenges/{id}", id))
+        mvc.perform(delete("/api/challenges/{id}", id).header("Authorization", "Bearer test-admin"))
             .andExpect(status().isNoContent());
         mvc.perform(get("/api/challenges/{id}", id))
             .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void rejectsUpdatesAndDeletesForNonAdmins() throws Exception {
+        long id = createChallenge("Protected challenge", "TEST_THEME", "FACILE");
+        doThrow(new ResponseStatusException(HttpStatus.FORBIDDEN))
+            .when(users).requireAdmin("Bearer test-player");
+
+        mvc.perform(put("/api/challenges/{id}", id)
+                .header("Authorization", "Bearer test-player")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body("Unauthorized change", "TEST_THEME", "FACILE")))
+            .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/challenges/{id}", id)
+                .header("Authorization", "Bearer test-player"))
+            .andExpect(status().isForbidden());
+        mvc.perform(get("/api/challenges/{id}", id))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Protected challenge")));
     }
 
     @Test
