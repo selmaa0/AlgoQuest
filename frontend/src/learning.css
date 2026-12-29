@@ -1,0 +1,17 @@
+.learning-intro{padding:32px;border-radius:20px;background:linear-gradient(120deg,#193c38,#276f60);color:white;display:grid;justify-items:start;gap:10px}
+.learning-intro .kicker{color:#b5ebd4}.learning-intro p{color:#d8ebe3;line-height:1.6}
+.learning-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:13px;background:#ffffff20;color:#c2f1df;margin-bottom:4px}
+.lesson-card{align-items:start;gap:6px}.lesson-card .card-theme{margin-top:8px}.lesson-card p{margin:0 0 10px}.lesson-card .link-button{margin-top:auto}
+.lesson-player{display:grid;gap:16px}.lesson-title{display:flex;align-items:center;justify-content:space-between}
+.learning-stage{border:1px solid #35564d;border-radius:18px;background:#fff;overflow:hidden}
+.scene{height:clamp(300px,43vw,510px);width:100%;background:#142b29;color:#d8ebe3;position:relative;display:grid;place-items:center}
+.scene canvas{display:block;width:100%;height:100%;touch-action:none}
+.scene-legend{display:flex;gap:16px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--border);font-size:12px;color:var(--muted)}
+.scene-legend span,.player-controls,.timeline{display:flex;align-items:center;gap:8px}
+.scene-legend i{width:10px;height:10px;border-radius:50%;background:#f6b65c}.scene-legend .legend-done{background:#36b889}.scene-legend .legend-queue{background:#8c9eff}
+.player-controls{padding:14px 18px;flex-wrap:wrap}.control-button{display:grid;place-items:center;width:39px;height:39px;border:1px solid var(--border);border-radius:9px;color:#31594e}
+.control-button:disabled{opacity:.4;cursor:default}.speed{display:flex;align-items:center;gap:7px;margin-left:auto;font-size:13px;color:var(--muted)}
+.speed select{padding:7px 10px}.timeline{padding:0 18px 16px;font-size:13px;color:var(--muted)}.timeline input{flex:1;padding:0;accent-color:#176b60}
+.explanation{background:white;border:1px solid var(--border);padding:20px;border-radius:14px;display:grid;gap:6px}
+.explanation p{color:var(--muted);font-size:14px;line-height:1.5}
+@media(max-width:600px){.learning-intro{padding:22px}.scene{height:300px}.scene-legend{gap:10px}.speed{margin-left:0}}
