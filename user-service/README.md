@@ -74,6 +74,8 @@ Le StatefulSet PostgreSQL utilise un volume persistant. L’Ingress requiert un 
 Pour reproduire le test des deux API via Traefik sur le profil `algoquest-dev`, exécuter ces commandes à la racine du dépôt.
 
 ```powershell
+rtk docker build -t algoquest-challenge:admin-rest-v1 ./challenge-service
+rtk minikube -p algoquest-dev image load algoquest-challenge:admin-rest-v1
 rtk minikube -p algoquest-dev addons enable traefik
 rtk kubectl --context=algoquest-dev apply -f k8s/deployment.yaml -f k8s/service.yaml -f k8s/ingress.yml
 rtk kubectl --context=algoquest-dev -n kube-system port-forward service/traefik 8083:80
@@ -84,3 +86,5 @@ Dans Postman, utiliser `http://127.0.0.1:8083` et l’en-tête `Host: algoquest.
 Le compte de service ne reçoit aucun accès à l’API Kubernetes. Le Role et le RoleBinding donnent un accès en lecture aux ressources du namespace au groupe `algoquest-observers`, à configurer dans le système d’identité du cluster.
 
 Le Secret facultatif `user-admin` peut contenir les clés `email` et `password` pour le bootstrap de l’administrateur. Retirer ce Secret après le premier démarrage si son usage n’est plus nécessaire.
+
+Pour créer un exercice avec `POST /api/challenges`, fournir un jeton Bearer. Challenge Service le transmet à `GET /api/users/me` de User Service et vérifie le rôle actuel du compte. La création renvoie 201 pour un admin, 403 pour un joueur, 401 pour un jeton absent ou invalide et 503 si la vérification est indisponible. La consultation reste publique.
