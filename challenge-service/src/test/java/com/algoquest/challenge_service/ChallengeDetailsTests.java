@@ -2,6 +2,8 @@ package com.algoquest.challenge_service;
 
 import com.algoquest.challenge_service.entity.Challenge;
 import com.algoquest.challenge_service.entity.ChallengeRepository;
+import com.algoquest.challenge_service.service.UserServiceClient;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @Transactional
 class ChallengeDetailsTests {
+    @MockitoBean private UserServiceClient users;
 
     @Autowired private WebApplicationContext context;
     @Autowired private ChallengeRepository repository;
@@ -32,6 +35,7 @@ class ChallengeDetailsTests {
     @Test
     void createsAndUpdatesExamplesAndConstraints() throws Exception {
         mvc.perform(post("/api/challenges")
+                .header("Authorization", "Bearer test-admin")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"title":"Factorielle test","description":"Calculer n!","theme":"RECURSIVITE",
@@ -66,6 +70,7 @@ class ChallengeDetailsTests {
                 {"title":"Test","points":10,"%s":"%s"}
                 """.formatted(field, "x".repeat(2001));
             mvc.perform(post("/api/challenges")
+                    .header("Authorization", "Bearer test-admin")
                     .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest());
         }
