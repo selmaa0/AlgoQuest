@@ -2,6 +2,8 @@
 
 Interface React et Vite pour consulter les challenges, créer un compte, se connecter et modifier son profil. Les administrateurs peuvent aussi créer, modifier et supprimer des challenges.
 
+La page de résolution propose un éditeur JavaScript et un test local. Définir une fonction `solve(input)` qui reçoit l’entrée sous forme de texte. Le navigateur exécute le code dans un Web Worker avec une limite de deux secondes. Les résultats ne sont ni enregistrés ni validés par le serveur. Ce mécanisme ne constitue pas un environnement sécurisé pour exécuter du code soumis par des tiers.
+
 ## Développement local
 
 Depuis `frontend`, avec Node.js 20.19 ou supérieur et les deux services démarrés sur les ports 8081 et 8080
@@ -25,8 +27,8 @@ Le jeton de connexion est conservé dans le stockage de session du navigateur. L
 Depuis la racine du dépôt, après avoir démarré le profil `algoquest-dev` et déployé les services backend
 
 ```powershell
-rtk docker build -t algoquest-frontend:react-v1 ./frontend
-rtk minikube -p algoquest-dev image load algoquest-frontend:react-v1
+rtk docker build -t algoquest-frontend:react-v2 ./frontend
+rtk minikube -p algoquest-dev image load algoquest-frontend:react-v2
 rtk minikube -p algoquest-dev kubectl -- apply -f k8s/frontend.yaml
 rtk minikube -p algoquest-dev kubectl -- apply -f k8s/ingress.yml
 rtk minikube -p algoquest-dev kubectl -- get pods,services,ingress

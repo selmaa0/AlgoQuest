@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowDownRight, ArrowRight, BookOpen, Braces, Check, ChevronRight, CircleUserRound, Code2, Compass, Layers3, LayoutGrid, LogOut, Menu, Pencil, Plus, Search, ShieldCheck, Sparkles, Terminal, Trash2, Trophy, X, Zap } from 'lucide-react'
+import { ArrowDownRight, ArrowRight, BookOpen, Braces, Check, ChevronRight, Code2, Layers3, LogOut, Pencil, Plus, Search, Sparkles, Trash2, X, Zap } from 'lucide-react'
 import { api } from './api'
+import Solver from './Solver'
 import './style.css'
 
 const blank = { title: '', description: '', theme: '', difficulty: 'FACILE', points: 10, examples: '', constraints: '' }
@@ -39,8 +40,8 @@ function App() {
   const [busy, setBusy] = useState(false)
   const [search, setSearch] = useState('')
   const [difficulty, setDifficulty] = useState('')
-  const [mobile, setMobile] = useState(false)
   const [revision, setRevision] = useState(0)
+  const [loginOpen, setLoginOpen] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -66,26 +67,27 @@ function App() {
   ), [items, search, difficulty])
 
   function openModal(kind, item = null) { setSelected(item); setFormError(''); setModal(kind) }
-  function navigate(next) { setPage(next); setMobile(false); setSearch(''); setDifficulty('') }
+  function navigate(next) { setPage(next); setLoginOpen(false); setFormError(''); setSearch(''); setDifficulty('') }
   function logout() { sessionStorage.removeItem('aq-token'); setToken(''); setUser(null); navigate('overview') }
 
-  async function submit(event) {
+  async function submit(event, kind = modal) {
     event.preventDefault()
     const fields = Object.fromEntries(new FormData(event.currentTarget))
     setBusy(true); setFormError('')
     try {
-      if (modal === 'login' || modal === 'register') {
-        if (modal === 'register') await api('/api/auth/register', { method: 'POST', body: fields })
+      if (kind === 'login' || kind === 'register') {
+        if (kind === 'register') await api('/api/auth/register', { method: 'POST', body: fields })
         const auth = await api('/api/auth/login', { method: 'POST', body: { email: fields.email, password: fields.password } })
         sessionStorage.setItem('aq-token', auth.accessToken); setToken(auth.accessToken)
-      } else if (modal === 'profile') {
+        setLoginOpen(false); if (kind === 'register') setPage('overview')
+      } else if (kind === 'profile') {
         setUser(await api('/api/users/me', { method: 'PUT', token, body: fields }))
-      } else if (modal === 'edit') {
+      } else if (kind === 'edit') {
         await api(selected ? `/api/challenges/${selected.id}` : '/api/challenges', {
           method: selected ? 'PUT' : 'POST', token, body: { ...fields, points: Number(fields.points) },
         })
         setRevision(n => n + 1)
-      } else if (modal === 'delete') {
+      } else if (kind === 'delete') {
         await api(`/api/challenges/${selected.id}`, { method: 'DELETE', token })
         setRevision(n => n + 1)
       }
@@ -94,30 +96,41 @@ function App() {
     finally { setBusy(false) }
   }
 
-  const nav = [
-    ['overview', LayoutGrid, 'Vue d’ensemble'],
-    ['challenges', Compass, 'Challenges'],
-    ...(user ? [['profile', CircleUserRound, 'Mon profil']] : []),
-    ...(user?.role === 'ADMIN' ? [['admin', ShieldCheck, 'Administration']] : []),
-  ]
-  const title = nav.find(([key]) => key === page)?.[2] || 'Vue d’ensemble'
   const displayed = page === 'overview' ? filtered.slice(0, 3) : filtered
 
   return <div className="app">
-    <aside className={mobile ? 'sidebar visible' : 'sidebar'}>
-      <div className="brand"><span className="brand-mark"><Code2 size={25}/></span><span>Algo<span className="brand-accent">Quest</span></span></div>
-      <div className="nav-label">ESPACE DE TRAVAIL</div>
-      <nav>{nav.map(([key, Icon, label]) => <button key={key} className={page === key ? 'nav-link active' : 'nav-link'} onClick={() => navigate(key)}><Icon size={19}/>{label}{page === key && <ChevronRight size={16} className="nav-arrow"/>}</button>)}</nav>
-      <div className="sidebar-bottom"><div className="side-icon"><Terminal size={19}/></div><div><strong>AlgoQuest</strong><small>Plateforme d’apprentissage</small></div></div>
-    </aside>
-    {mobile && <button className="scrim" aria-label="Fermer le menu" onClick={() => setMobile(false)}/>}
     <main className="main">
       <header className="topbar">
-        <div className="crumb"><button className="menu-button" onClick={() => setMobile(!mobile)} aria-label="Menu"><Menu size={21}/></button><span>Espace de travail</span><ChevronRight size={15}/><strong>{title}</strong></div>
+        <button className="brand" onClick={() => navigate('overview')}><span className="brand-mark"><Code2 size={25}/></span><span>Algo<span className="brand-accent">Quest</span></span></button>
+        <nav className="topnav">
+          <button className={page === 'overview' ? 'current' : ''} onClick={() => navigate('overview')}>Accueil</button>
+          <button className={['challenges', 'solve'].includes(page) ? 'current' : ''} onClick={() => navigate('challenges')}>Challenges</button>
+          {user?.role === 'ADMIN' && <button className={page === 'admin' ? 'current' : ''} onClick={() => navigate('admin')}>Administration</button>}
+        </nav>
         <div className="account">{user ? <><button className="account-name" onClick={() => navigate('profile')}><span className="avatar">{user.username?.[0]?.toUpperCase()}</span>{user.username}</button><button className="icon-button" onClick={logout} aria-label="Déconnexion"><LogOut size={19}/></button></> :
-          <><button className="text-button" onClick={() => openModal('login')}>Connexion</button><button className="primary small" onClick={() => openModal('register')}>Créer un compte <ArrowRight size={16}/></button></>}</div>
+          <><div className="login-wrap"><button className="text-button" aria-expanded={loginOpen} onClick={() => { setLoginOpen(!loginOpen); setFormError('') }}>Connexion <ChevronRight className="down" size={15}/></button>
+            {loginOpen && <div className="login-dropdown"><h3>Connexion</h3><form onSubmit={e => submit(e, 'login')}>
+              <label>Email<input name="email" type="email" autoComplete="email" required/></label>
+              <label>Mot de passe<input name="password" type="password" autoComplete="current-password" required/></label>
+              {formError && <p className="form-error" role="alert">{formError}</p>}
+              <button className="primary" disabled={busy}>{busy ? 'Connexion…' : 'Se connecter'}</button>
+            </form></div>}</div><button className="primary small" onClick={() => navigate('register')}>Créer un compte <ArrowRight size={16}/></button></>}</div>
       </header>
       <div className="content">
+        {page === 'register' && <section className="register-page">
+          <div className="register-intro"><div className="eyebrow"><Sparkles size={15}/> ALGOQUEST</div><h1>Créez votre compte</h1><p>Rejoignez la plateforme pour explorer les challenges et pratiquer l’algorithmique.</p><Illustration/></div>
+          <div className="register-form"><h2>Inscription</h2><p>Renseignez vos informations pour commencer.</p>
+            <form onSubmit={e => submit(e, 'register')}>
+              <label>Email<input name="email" type="email" required autoComplete="email"/></label>
+              <label>Nom d’utilisateur<input name="username" required pattern="[a-zA-Z0-9_]{3,50}" autoComplete="username"/><small>3 à 50 lettres, chiffres ou underscores.</small></label>
+              <label>Mot de passe<input name="password" type="password" required minLength={8} maxLength={72} autoComplete="new-password"/><small>8 caractères minimum.</small></label>
+              {formError && <p className="form-error" role="alert">{formError}</p>}
+              <button className="primary" disabled={busy}>{busy ? 'Création…' : 'Créer mon compte'} <ArrowRight size={16}/></button>
+            </form>
+            <button className="link-button" onClick={() => { navigate('overview'); setLoginOpen(true) }}>Déjà un compte ? Se connecter</button>
+          </div>
+        </section>}
+        {page === 'solve' && selected && <Solver key={selected.id} challenge={selected} onBack={() => navigate('challenges')}/>}
         {page === 'overview' && <>
           <section className="hero">
             <div className="hero-copy"><div className="eyebrow"><Sparkles size={15}/> ESPACE D’APPRENTISSAGE</div>
@@ -137,7 +150,7 @@ function App() {
             <div className="cards">{displayed.map((item, index) => <article className="card" key={item.id}>
               <div className="card-top"><span className={'card-icon tone-' + index % 3}><Braces size={22}/></span><span className="badge">{item.difficulty || 'Sans niveau'}</span></div>
               <div className="card-theme">{item.theme || 'Algorithmique'}</div><h3>{item.title}</h3><p>{item.description}</p>
-              <div className="card-footer"><span><Zap size={16}/> {item.points} pts</span><button className="link-button" onClick={() => openModal('detail', item)}>Détails <ArrowRight size={16}/></button></div>
+              <div className="card-footer"><span><Zap size={16}/> {item.points} pts</span><button className="link-button" onClick={() => { setSelected(item); navigate('solve') }}>Résoudre <ArrowRight size={16}/></button></div>
               {page === 'admin' && <div className="actions"><button onClick={() => openModal('edit', item)}><Pencil size={15}/> Modifier</button><button onClick={() => openModal('delete', item)}><Trash2 size={15}/> Supprimer</button></div>}
             </article>)}</div>}
         </>}
