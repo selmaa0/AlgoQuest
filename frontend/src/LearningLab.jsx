@@ -26,7 +26,7 @@ function LessonPlayer({ lesson, onBack }) {
   return <section className="lesson-player">
     <button className="back-link" onClick={onBack}><ArrowLeft size={17}/> Toutes les leçons</button>
     <div className="lesson-title"><div><div className="kicker">LEÇON INTERACTIVE · {lesson.category}</div><h1>{lesson.title}</h1></div><span className="badge">{lesson.complexity}</span></div>
-    <div className="learning-stage">
+    <div className="lesson-layout"><div className="learning-stage">
       <Suspense fallback={<div className="scene">Chargement de la scène 3D…</div>}>
         <AlgorithmScene type={lesson.id} frame={frame}/>
       </Suspense>
@@ -40,9 +40,15 @@ function LessonPlayer({ lesson, onBack }) {
       </div>
       <label className="timeline">Étape {step + 1} / {frames.length}<input type="range" min="0" max={frames.length - 1} value={step} onChange={e => move(Number(e.target.value))}/></label>
     </div>
-    <div className="explanation" aria-live="polite"><div className="kicker">CE QUI SE PASSE</div><h3>{frame.message}</h3>
+    <aside className="lesson-sidebar">
+      <div className="explanation" aria-live="polite"><div className="kicker">CE QUI SE PASSE</div><h3>{frame.message}</h3>
       {lesson.id === 'bfs' && <p>File · {frame.queue.join(' → ') || 'vide'} &nbsp; | &nbsp; Visités · {frame.visited.join(' → ') || 'aucun'}</p>}
-      <p>Faites glisser la scène pour changer d’angle. Utilisez la molette pour zoomer.</p>
+      <p>Faites glisser la scène pour changer d’angle. Utilisez la molette pour zoomer.</p></div>
+      <div className="explanation"><div className="kicker">LE PRINCIPE</div><h3>Comment ça marche ?</h3><p>{lesson.theory}</p></div>
+      <div className="explanation"><h3>Exemple</h3><p>{lesson.example}</p></div>
+      <div className="explanation"><h3>Complexité</h3><span className="badge">{lesson.complexity}</span><p>{lesson.cost}</p></div>
+      <div className="explanation"><h3>Pseudo-code</h3><pre className="pseudocode">{lesson.pseudo}</pre></div>
+    </aside>
     </div>
   </section>
 }

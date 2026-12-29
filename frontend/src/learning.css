@@ -15,3 +15,10 @@
 .explanation{background:white;border:1px solid var(--border);padding:20px;border-radius:14px;display:grid;gap:6px}
 .explanation p{color:var(--muted);font-size:14px;line-height:1.5}
 @media(max-width:600px){.learning-intro{padding:22px}.scene{height:300px}.scene-legend{gap:10px}.speed{margin-left:0}}
+
+.lesson-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:18px;align-items:start}
+.lesson-sidebar{display:grid;gap:12px}
+.lesson-layout .scene{height:clamp(300px,37vw,480px)}
+.lesson-sidebar .badge{justify-self:start}
+.pseudocode{white-space:pre-wrap;overflow-wrap:anywhere;background:#203732;color:#d6eee1;padding:12px;border-radius:9px;font:12px/1.6 Consolas,monospace;margin:0}
+@media(max-width:850px){.lesson-layout{grid-template-columns:1fr}}

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowDownRight, ArrowRight, BookOpen, Braces, Check, ChevronRight, Code2, Layers3, LogOut, Pencil, Plus, Search, Sparkles, Trash2, X, Zap } from 'lucide-react'
 import { api } from './api'
-import Solver from './Solver'
+const Solver = React.lazy(() => import('./Solver'))
 import LearningLab from './LearningLab'
 import './style.css'
 
@@ -133,7 +133,7 @@ function App() {
             <button className="link-button" onClick={() => { navigate('overview'); setLoginOpen(true) }}>Déjà un compte ? Se connecter</button>
           </div>
         </section>}
-        {page === 'solve' && selected && <Solver key={selected.id} challenge={selected} onBack={() => navigate('challenges')}/>}
+        {page === 'solve' && selected && <React.Suspense fallback={<div className="empty">Chargement de l’éditeur…</div>}><Solver key={selected.id} challenge={selected} onBack={() => navigate('challenges')}/></React.Suspense>}
         {page === 'overview' && <>
           <section className="hero">
             <div className="hero-copy"><div className="eyebrow"><Sparkles size={15}/> ESPACE D’APPRENTISSAGE</div>

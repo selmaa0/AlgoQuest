@@ -59,6 +59,20 @@ export function bfsFrames() {
 }
 
 export const lessons = [
-  { id: 'bubble', title: 'Tri à bulles', category: 'Tri', complexity: 'O(n²)', description: 'Comparez les valeurs voisines et observez leurs échanges.' },
-  { id: 'bfs', title: 'Parcours en largeur', category: 'Graphes', complexity: 'O(V + E)', description: 'Explorez un graphe niveau par niveau à l’aide d’une file.' },
+  {
+    id: 'bubble', title: 'Tri à bulles', category: 'Tri', complexity: 'O(n²)',
+    description: 'Comparez les valeurs voisines et observez leurs échanges.',
+    theory: 'Le tri à bulles parcourt le tableau et compare chaque paire voisine. Si la gauche est plus grande, les deux valeurs échangent leur place. Après chaque passage, la plus grande valeur restante est placée à droite.',
+    example: 'Avec [5, 2, 4], on échange 5 et 2, puis 5 et 4. Le premier passage donne [2, 4, 5].',
+    cost: 'Pour n valeurs, le nombre de comparaisons peut atteindre n(n − 1) / 2. Le coût est quadratique.',
+    pseudo: 'pour fin de n − 1 à 1\n  pour i de 0 à fin − 1\n    si tableau[i] > tableau[i + 1]\n      échanger les deux valeurs',
+  },
+  {
+    id: 'bfs', title: 'Parcours en largeur', category: 'Graphes', complexity: 'O(V + E)',
+    description: 'Explorez un graphe niveau par niveau à l’aide d’une file.',
+    theory: 'Le parcours en largeur utilise une file FIFO. On retire le premier sommet, puis on ajoute ses voisins encore inconnus. Chaque sommet est ajouté une seule fois.',
+    example: 'Depuis A, on découvre B et C avant D, E et F. La file conserve cet ordre de découverte.',
+    cost: 'Chaque sommet et chaque arête sont examinés un nombre constant de fois. V désigne les sommets et E les arêtes.',
+    pseudo: 'file ← [départ]\nmarquer départ comme découvert\ntant que file non vide\n  sommet ← retirer en tête\n  pour chaque voisin inconnu\n    marquer et ajouter à la file',
+  },
 ]
