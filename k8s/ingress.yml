@@ -23,10 +23,17 @@ spec:
                 name: user-service
                 port:
                   number: 8081
-          - path: /
+          - path: /api/challenges
             pathType: Prefix
             backend:
               service:
                 name: algoquest-service
                 port:
                   number: 8080
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                  name: frontend
+                port:
+                  number: 80
