@@ -17,6 +17,7 @@ public class ChallengeService {
     }
 
     public List<Challenge> findAll(String theme, String difficulty) {
+        if (theme != null && difficulty != null) return repository.findByThemeAndDifficulty(theme, difficulty);
         if (theme != null) return repository.findByTheme(theme);
         if (difficulty != null) return repository.findByDifficulty(difficulty);
         return repository.findAll();
