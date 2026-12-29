@@ -1,5 +1,9 @@
 package com.algoquest.challenge_service;
 
+import com.algoquest.challenge_service.service.UserServiceClient;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.verify;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +32,9 @@ class ChallengeControllerTests {
     private WebApplicationContext context;
 
     private MockMvc mvc;
+
+    @MockitoBean
+    private UserServiceClient users;
 
     @BeforeEach
     void setUp() {
@@ -71,10 +78,12 @@ class ChallengeControllerTests {
 
     private long createChallenge(String title, String theme, String difficulty) throws Exception {
         String response = mvc.perform(post("/api/challenges")
+                .header("Authorization", "Bearer test-admin")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body(title, theme, difficulty)))
             .andExpect(status().isCreated())
             .andReturn().getResponse().getContentAsString();
+        verify(users, atLeastOnce()).requireAdmin("Bearer test-admin");
         Matcher matcher = ID.matcher(response);
         assertTrue(matcher.find(), "Created challenge should contain an id");
         return Long.parseLong(matcher.group(1));
