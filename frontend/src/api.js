@@ -17,6 +17,7 @@ export async function api(path, { token, method = 'GET', body } = {}) {
       403: 'Vous ne disposez pas des droits nécessaires.',
       404: 'Ressource introuvable.',
       409: 'Ces informations sont déjà utilisées.',
+      422: 'Aucun jeu de tests configuré pour ce challenge.',
       503: 'Service temporairement indisponible.',
     }
     throw new Error(messages[response.status] || `Erreur du service (${response.status}).`)

@@ -133,7 +133,7 @@ function App() {
             <button className="link-button" onClick={() => { navigate('overview'); setLoginOpen(true) }}>Déjà un compte ? Se connecter</button>
           </div>
         </section>}
-        {page === 'solve' && selected && <React.Suspense fallback={<div className="empty">Chargement de l’éditeur…</div>}><Solver key={selected.id} challenge={selected} onBack={() => navigate('challenges')}/></React.Suspense>}
+        {page === 'solve' && selected && <React.Suspense fallback={<div className="empty">Chargement de l’éditeur…</div>}><Solver key={selected.id} challenge={selected} token={token} onBack={() => navigate('challenges')}/></React.Suspense>}
         {page === 'overview' && <>
           <section className="hero">
             <div className="hero-copy"><div className="eyebrow"><Sparkles size={15}/> ESPACE D’APPRENTISSAGE</div>

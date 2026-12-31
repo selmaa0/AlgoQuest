@@ -10,6 +10,7 @@ export default defineConfig(({ mode }) => {
         '/api/auth': env.USER_API_URL || 'http://localhost:8081',
         '/api/users': env.USER_API_URL || 'http://localhost:8081',
         '/api/challenges': env.CHALLENGE_API_URL || 'http://localhost:8080',
+        '/api/submissions': env.SUBMISSION_API_URL || 'http://localhost:8083',
       },
     },
   }

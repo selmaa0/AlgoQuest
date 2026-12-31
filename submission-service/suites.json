@@ -1,0 +1,8 @@
+{
+  "Factorielle": [
+    {"input": "0", "expected": 1},
+    {"input": "5", "expected": 120},
+    {"input": "8", "expected": 40320},
+    {"input": "1", "expected": 1}
+  ]
+}

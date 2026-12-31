@@ -6,7 +6,8 @@ import { indentWithTab } from '@codemirror/commands'
 import { indentUnit } from '@codemirror/language'
 import { EditorView, keymap } from '@codemirror/view'
 import { oneDark } from '@codemirror/theme-one-dark'
-import { ArrowLeft, Code2, Lightbulb, Play, RotateCcw, Terminal } from 'lucide-react'
+import { ArrowLeft, Code2, Lightbulb, Play, RotateCcw, Send, Terminal } from 'lucide-react'
+import { api } from './api'
 import './solver.css'
 
 const starter = {
@@ -20,13 +21,15 @@ const starter = {
 `,
 }
 
-export default function Solver({ challenge, onBack }) {
+export default function Solver({ challenge, token, onBack }) {
   const [language, setLanguage] = useState('javascript')
   const [drafts, setDrafts] = useState(starter)
   const [input, setInput] = useState('5')
   const [result, setResult] = useState(null)
   const [running, setRunning] = useState(false)
   const [status, setStatus] = useState('')
+  const [verdict, setVerdict] = useState('')
+  const [submitting, setSubmitting] = useState(false)
   const worker = useRef(null)
   const timer = useRef(null)
   const extensions = useMemo(() => [
@@ -39,7 +42,18 @@ export default function Solver({ challenge, onBack }) {
   useEffect(() => () => { worker.current?.terminate(); clearTimeout(timer.current) }, [])
   function stop() { worker.current?.terminate(); worker.current = null; clearTimeout(timer.current) }
   function changeLanguage(value) {
-    stop(); setRunning(false); setResult(null); setStatus(''); setLanguage(value)
+    stop(); setRunning(false); setResult(null); setStatus(''); setVerdict(''); setLanguage(value)
+  }
+  async function submit() {
+    setSubmitting(true); setVerdict('')
+    try {
+      const response = await api('/api/submissions', {
+        method: 'POST', token, body: { challengeId: challenge.id, language, code: drafts[language] },
+      })
+      const labels = { Accepted: 'Solution acceptée', WrongAnswer: 'Réponse incorrecte', TimeLimitExceeded: 'Temps dépassé', ExecutionError: 'Erreur d’exécution' }
+      setVerdict(labels[response.verdict] || response.verdict)
+    } catch (error) { setVerdict(error.message || 'Soumission indisponible.') }
+    finally { setSubmitting(false) }
   }
   function run() {
     stop(); setRunning(true); setResult(null)
@@ -82,15 +96,18 @@ export default function Solver({ challenge, onBack }) {
         </div>
         <CodeMirror key={language} value={drafts[language]} height="320px" theme={oneDark}
           extensions={extensions} basicSetup={{ lineNumbers: true, foldGutter: true, highlightActiveLine: true, bracketMatching: true, closeBrackets: true, indentOnInput: true, autocompletion: true }}
-          onChange={value => setDrafts(previous => ({ ...previous, [language]: value }))}/>
+          onChange={value => { setDrafts(previous => ({ ...previous, [language]: value })); setVerdict('') }}/>
         <div className="editor-toolbar">
           <button className="back-link" disabled={running} onClick={() => { setDrafts(previous => ({ ...previous, [language]: starter[language] })); setResult(null) }}><RotateCcw size={15}/> Réinitialiser</button>
           <button className="primary" disabled={running} onClick={run}><Play size={16}/> {running ? status : 'Exécuter'}</button>
+          <button className="primary" disabled={!token || submitting || running} onClick={submit}><Send size={16}/> {submitting ? 'Validation…' : 'Soumettre'}</button>
         </div>
+        {!token && <p className="submission-message">Connectez-vous pour soumettre une solution.</p>}
+        {verdict && <p className="submission-message" role="status">{verdict}</p>}
         <div className="test-panel"><h3><Terminal size={17}/> Test local</h3>
           <label>Entrée<textarea value={input} onChange={e => setInput(e.target.value)} rows={2}/></label>
           <div className="output" aria-live="polite"><strong>Sortie</strong><pre>{result ? [...(result.logs || []), result.error ? 'Erreur : ' + result.error : result.result].join('\n') : 'Exécutez le code pour voir le résultat.'}</pre></div>
-          <small>Le code s’exécute dans votre navigateur. Les résultats ne sont pas validés ni enregistrés par le serveur.</small>
+          <small>Exécuter lance un test local. Soumettre vérifie la solution sur les cas de test du serveur.</small>
         </div>
       </div>
     </div>

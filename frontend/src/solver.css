@@ -4,3 +4,5 @@
 .editor-panel .cm-focused{outline:2px solid #70bca2;outline-offset:-2px}
 .solver-note strong{display:flex;align-items:center;gap:7px;color:#23594d;margin-bottom:5px}
 .solver-note p+p{margin-top:7px}
+.submission-message{padding:10px 16px;color:#23594d;font-size:14px;font-weight:600}
+.editor-toolbar{flex-wrap:wrap}
