@@ -4,7 +4,11 @@ Le service reçoit `POST /api/submissions` avec un jeton Bearer, un `challengeId
 
 Le service vérifie le jeton auprès de User Service, récupère le challenge et compare les résultats d’un job Kubernetes aux valeurs attendues. Les valeurs attendues restent dans le service. Les entrées sont transmises au job. Les verdicts sont `Accepted`, `WrongAnswer`, `TimeLimitExceeded` et `ExecutionError`.
 
-Le jeu initial de `suites.json` couvre **Factorielle**. Les autres challenges renvoient HTTP 422 jusqu’à l’ajout de leurs tests. La correspondance actuelle repose sur le titre du challenge. Une version durable devra utiliser un identifiant stable et une gestion versionnée des tests.
+Les jeux de `suites.json` couvrent **Factorielle**, **Parcours en profondeur** et **Hauteur d'un arbre**. Les autres challenges renvoient HTTP 422 jusqu’à l’ajout de leurs tests. La correspondance actuelle repose sur le titre du challenge. Une version durable devra utiliser un identifiant stable et une gestion versionnée des tests.
+
+Pour DFS, `solve(input)` reçoit un JSON sous forme de chaîne avec `start` et `edges`. Les arêtes sont non orientées. Les voisins sont visités par identifiant croissant. La fonction renvoie la liste des sommets visités.
+
+Pour la hauteur, l’entrée est un tableau JSON sous forme de chaîne, en ordre de niveau. Les enfants sont lus de gauche à droite pour chaque nœud non nul. La hauteur correspond au nombre de niveaux non vides.
 
 ## Événement de réussite
 

@@ -21,6 +21,11 @@ const starter = {
 `,
 }
 
+const inputGuides = {
+  'Parcours en profondeur': 'Entrée JSON en chaîne, par exemple {"start":1,"edges":[[1,2],[2,3]]}. Les arêtes sont non orientées. Visitez les voisins par identifiant croissant et renvoyez la liste des sommets.',
+  "Hauteur d'un arbre": 'Entrée JSON en chaîne, par exemple [1,null,2,3]. Les enfants sont indiqués en ordre de niveau, de gauche à droite pour chaque nœud non nul. Renvoyez le nombre de niveaux.',
+}
+
 export default function Solver({ challenge, token, onBack }) {
   const [language, setLanguage] = useState('javascript')
   const [drafts, setDrafts] = useState(starter)
@@ -85,6 +90,7 @@ export default function Solver({ challenge, token, onBack }) {
         {challenge.constraints && <><h3>Contraintes</h3><p>{challenge.constraints}</p></>}
         <div className="solver-note"><strong><Lightbulb size={16}/> Pour commencer</strong>
           <p>Identifiez l’entrée et le résultat attendu. Écrivez une fonction <code>solve(input)</code> qui reçoit l’entrée sous forme de texte et renvoie votre résultat.</p>
+          {inputGuides[challenge.title] && <p>{inputGuides[challenge.title]}</p>}
           <p>Convertissez le texte si nécessaire, puis testez un cas simple et un cas limite.</p>
         </div>
       </article>
