@@ -31,8 +31,8 @@ Le jeton de connexion est conservé dans le stockage de session du navigateur. L
 Depuis la racine du dépôt, après avoir démarré le profil `algoquest-dev` et déployé les services backend
 
 ```powershell
-rtk docker build -t algoquest-frontend:react-v4 ./frontend
-rtk minikube -p algoquest-dev image load algoquest-frontend:react-v4
+rtk docker build -t algoquest-frontend:react-v5 ./frontend
+rtk minikube -p algoquest-dev image load algoquest-frontend:react-v5
 rtk minikube -p algoquest-dev kubectl -- apply -f k8s/frontend.yaml
 rtk minikube -p algoquest-dev kubectl -- apply -f k8s/ingress.yml
 rtk minikube -p algoquest-dev kubectl -- get pods,services,ingress
