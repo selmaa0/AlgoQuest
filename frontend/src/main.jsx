@@ -4,6 +4,7 @@ import { ArrowDownRight, ArrowRight, BookOpen, Braces, Check, ChevronRight, Code
 import { api } from './api'
 const Solver = React.lazy(() => import('./Solver'))
 import LearningLab from './LearningLab'
+import ProgressPage from './ProgressPage'
 import './style.css'
 
 const blank = { title: '', description: '', theme: '', difficulty: 'FACILE', points: 10, examples: '', constraints: '' }
@@ -107,6 +108,7 @@ function App() {
           <button className={page === 'overview' ? 'current' : ''} onClick={() => navigate('overview')}>Accueil</button>
           <button className={['challenges', 'solve'].includes(page) ? 'current' : ''} onClick={() => navigate('challenges')}>Challenges</button>
           <button className={page === 'learning' ? 'current' : ''} onClick={() => navigate('learning')}>Apprentissage</button>
+          {user && <button className={page === 'progress' ? 'current' : ''} onClick={() => navigate('progress')}>Progression</button>}
           {user?.role === 'ADMIN' && <button className={page === 'admin' ? 'current' : ''} onClick={() => navigate('admin')}>Administration</button>}
         </nav>
         <div className="account">{user ? <><button className="account-name" onClick={() => navigate('profile')}><span className="avatar">{user.username?.[0]?.toUpperCase()}</span>{user.username}</button><button className="icon-button" onClick={logout} aria-label="Déconnexion"><LogOut size={19}/></button></> :
@@ -119,6 +121,7 @@ function App() {
             </form></div>}</div><button className="primary small" onClick={() => navigate('register')}>Créer un compte <ArrowRight size={16}/></button></>}</div>
       </header>
       <div className="content">
+        {page === 'progress' && user && <ProgressPage token={token} onChallenges={() => navigate('challenges')}/>}
         {page === 'learning' && <LearningLab/>}
         {page === 'register' && <section className="register-page">
           <div className="register-intro"><div className="eyebrow"><Sparkles size={15}/> ALGOQUEST</div><h1>Créez votre compte</h1><p>Rejoignez la plateforme pour explorer les challenges et pratiquer l’algorithmique.</p><Illustration/></div>

@@ -27,9 +27,10 @@ try {
     $images = @(
         @{ Tag = "algoquest-user:local"; Context = "./user-service" },
         @{ Tag = "algoquest-challenge:admin-rest-v1"; Context = "./challenge-service" },
-        @{ Tag = "algoquest-frontend:react-v5"; Context = "./frontend" },
+        @{ Tag = "algoquest-frontend:react-v6"; Context = "./frontend" },
         @{ Tag = "algoquest-runner:local"; Context = "./submission-runner" },
-        @{ Tag = "algoquest-submission:local"; Context = "./submission-service" }
+        @{ Tag = "algoquest-submission:local"; Context = "./submission-service" },
+        @{ Tag = "algoquest-progress:local"; Context = "./progress-service" }
     )
     foreach ($image in $images) {
         Invoke-CheckedCommand docker @("build", "-t", $image.Tag, $image.Context)
@@ -56,14 +57,14 @@ try {
     }
 
     Invoke-CheckedCommand minikube @("-p", $Profile, "kubectl", "--", "apply", "-f", "k8s/user-service")
-    Invoke-CheckedCommand minikube @("-p", $Profile, "kubectl", "--", "apply", "-f", "k8s/deployment.yaml", "-f", "k8s/service.yaml", "-f", "k8s/frontend.yaml", "-f", "k8s/submission-service.yaml")
+    Invoke-CheckedCommand minikube @("-p", $Profile, "kubectl", "--", "apply", "-f", "k8s/deployment.yaml", "-f", "k8s/service.yaml", "-f", "k8s/frontend.yaml", "-f", "k8s/submission-service.yaml", "-f", "k8s/progress-service.yaml")
     Invoke-CheckedCommand minikube @("-p", $Profile, "kubectl", "--", "apply", "-f", "k8s/ingress.yml", "-f", "k8s/ingress-local.yml")
     if ($Refresh) {
-        foreach ($deployment in @("user-service", "algoquest-deployment", "frontend", "submission-service")) {
+        foreach ($deployment in @("user-service", "algoquest-deployment", "frontend", "submission-service", "progress-service", "progress-worker")) {
             Invoke-CheckedCommand minikube @("-p", $Profile, "kubectl", "--", "rollout", "restart", "deployment/$deployment")
         }
     }
-    foreach ($deployment in @("user-service", "algoquest-deployment", "frontend", "submission-service")) {
+    foreach ($deployment in @("user-service", "algoquest-deployment", "frontend", "submission-service", "progress-service", "progress-worker")) {
         Invoke-CheckedCommand minikube @("-p", $Profile, "kubectl", "--", "rollout", "status", "deployment/$deployment", "--timeout=180s")
     }
     if (-not $NoForward) {

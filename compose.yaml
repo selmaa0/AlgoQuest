@@ -11,6 +11,7 @@ services:
       - user-service
       - challenge-service
       - submission-service
+      - progress-service
   frontend:
     build: ./frontend
   user-db:
@@ -61,6 +62,25 @@ services:
       - redis
       - user-service
       - challenge-service
+  progress-service:
+    image: algoquest-progress:local
+    build: ./progress-service
+    environment:
+      USER_SERVICE_URL: http://user-service:8081
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      - redis
+      - user-service
+    restart: unless-stopped
+  progress-worker:
+    image: algoquest-progress:local
+    command: ["python", "worker.py"]
+    environment:
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      - redis
+      - progress-service
+    restart: unless-stopped
 volumes:
   user-data:
   redis-data:

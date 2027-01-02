@@ -1,11 +1,17 @@
 # AlgoQuest
 
+## Progression des joueurs
+
+Progress Service consomme les réussites publiées par Submission Service via Redis Streams. La page **Progression** affiche les challenges réussis et les points du joueur connecté. Les événements répétés ne donnent pas de points supplémentaires.
+
+Voir [Progress Service](progress-service/README.md) pour l’API, les tests et les limites du déploiement. La validation serveur reste désactivée par défaut tant que l’isolation du runner n’est pas vérifiée.
+
 ## Démarrage avec Docker Compose
 
 Installer Git et Docker Desktop, puis démarrer Docker Desktop en mode conteneurs Linux. Depuis PowerShell
 
 ```powershell
-git clone --branch feature/submission-validation https://github.com/selmaa0/AlgoQuest.git
+git clone --branch feature/progress-service https://github.com/selmaa0/AlgoQuest.git
 Set-Location AlgoQuest
 docker compose up --build -d
 ```
@@ -29,7 +35,7 @@ Plateforme web d’apprentissage et de pratique des algorithmes. Le frontend Rea
 Installer Git, Docker Desktop, Minikube et PowerShell. Démarrer Docker Desktop en mode conteneurs Linux. Une connexion Internet est nécessaire pour télécharger les images et dépendances au premier build.
 
 ```powershell
-git clone --branch feature/submission-validation https://github.com/selmaa0/AlgoQuest.git
+git clone --branch feature/progress-service https://github.com/selmaa0/AlgoQuest.git
 Set-Location AlgoQuest
 .\scripts\start-minikube.ps1
 ```
@@ -53,7 +59,7 @@ Après inscription, la connexion et le catalogue sont disponibles depuis l’int
 
 Le déploiement installe Submission Service avec le runner **désactivé**. Le cluster doit utiliser un CNI qui applique réellement les NetworkPolicies avant toute activation. Le profil de démonstration utilisé pour les premiers tests ne bloquait pas les connexions avec une politique de refus. Vérifier l’isolation avec des pods de test avant d’activer `RUNNER_ENABLED`.
 
-Redis doit également être disponible à l’adresse `REDIS_URL` du déploiement. Le contrat des événements et les limites sont décrits dans [submission-service/README.md](submission-service/README.md). Progress Service et Redis doivent être intégrés pour suivre les réussites. Ne pas activer les jobs de code soumis sur un cluster sans isolation vérifiée.
+Redis doit être disponible à l’adresse `REDIS_URL` du déploiement. Le contrat des événements et les limites sont décrits dans [submission-service/README.md](submission-service/README.md). Progress Service et Redis sont inclus dans les manifests fournis. Ne pas activer les jobs de code soumis sur un cluster sans isolation vérifiée.
 
 ## Tests de développement
 
