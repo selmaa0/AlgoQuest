@@ -1,0 +1,66 @@
+name: algoquest-compose
+services:
+  gateway:
+    image: nginx:alpine
+    ports:
+      - "127.0.0.1:${ALGOQUEST_PORT:-8088}:80"
+    volumes:
+      - ./docker/gateway.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - frontend
+      - user-service
+      - challenge-service
+      - submission-service
+  frontend:
+    build: ./frontend
+  user-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: user_db
+      POSTGRES_USER: user_service
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-algoquest_local_dev}
+    volumes:
+      - user-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user_service -d user_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  user-service:
+    build: ./user-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://user-db:5432/user_db
+      SPRING_DATASOURCE_USERNAME: user_service
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-algoquest_local_dev}
+      JWT_SECRET: ${JWT_SECRET:-YWxnb3F1ZXN0LWxvY2FsLWRldi1vbmx5LXNlY3JldC0xMjM0NTY=}
+      APP_REQUIRE_JWT_SECRET: "true"
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    depends_on:
+      user-db:
+        condition: service_healthy
+  challenge-service:
+    build: ./challenge-service
+    environment:
+      USER_SERVICE_URL: http://user-service:8081
+    depends_on:
+      - user-service
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+  submission-service:
+    build: ./submission-service
+    environment:
+      USER_SERVICE_URL: http://user-service:8081
+      CHALLENGE_SERVICE_URL: http://challenge-service:8080
+      REDIS_URL: redis://redis:6379
+      RUNNER_ENABLED: "false"
+    depends_on:
+      - redis
+      - user-service
+      - challenge-service
+volumes:
+  user-data:
+  redis-data:

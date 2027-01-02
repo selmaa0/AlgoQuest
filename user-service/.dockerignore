@@ -1,6 +1,9 @@
+.git
 .gradle
 build
-.git
 .idea
 .vscode
 *.iml
+.env
+.env.*
+*.log
