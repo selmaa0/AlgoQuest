@@ -1,0 +1,38 @@
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: algoquest-strict
+spec:
+  mtls:
+    mode: STRICT
+---
+# Databases have no sidecars. Keep their existing private TCP connections.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: user-db-tcp
+spec:
+  selector:
+    matchLabels: {app: user-db}
+  mtls:
+    mode: DISABLE
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: challenge-db-tcp
+spec:
+  selector:
+    matchLabels: {app: challenge-db}
+  mtls:
+    mode: DISABLE
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: redis-tcp
+spec:
+  selector:
+    matchLabels: {app: redis}
+  mtls:
+    mode: DISABLE

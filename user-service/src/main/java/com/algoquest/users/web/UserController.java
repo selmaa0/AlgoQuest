@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/users")
@@ -16,6 +17,9 @@ public class UserController {
 
     @GetMapping("/me")
     public UserView me(@AuthenticationPrincipal Jwt jwt) { return users.profile(Long.valueOf(jwt.getSubject())); }
+
+    @PostMapping("/display-names")
+    public List<DisplayName> displayNames(@RequestBody List<Long> ids) { return users.displayNames(ids); }
 
     @GetMapping
     public UserPage list(@AuthenticationPrincipal Jwt jwt,

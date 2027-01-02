@@ -6,6 +6,8 @@ import './progress.css'
 export default function ProgressPage({ token, onChallenges }) {
   const [data, setData] = useState(null)
   const [catalog, setCatalog] = useState([])
+  const [submissions, setSubmissions] = useState([])
+  const [historyError, setHistoryError] = useState('')
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
 
@@ -16,6 +18,8 @@ export default function ProgressPage({ token, onChallenges }) {
       .then(result => { if (active) setData(result) })
       .catch(() => { if (active) setError('Impossible de charger votre progression.') })
     api('/api/challenges').then(result => { if (active && Array.isArray(result)) setCatalog(result) }).catch(() => {})
+    api('/api/submissions/me', { token }).then(result => { if (active) setSubmissions(result) })
+      .catch(() => { if (active) setHistoryError('Historique indisponible.') })
     return () => { active = false }
   }, [token, revision])
 
@@ -40,6 +44,12 @@ export default function ProgressPage({ token, onChallenges }) {
           <article><span className="stat-icon gold"><Zap size={22}/></span><div><small>Points gagnés</small><strong>{data.totalPoints}</strong></div></article>
           <article><span className="stat-icon purple"><Target size={22}/></span><div><small>Catalogue complété</small><strong>{catalog.length ? percentage + '%' : '—'}</strong></div></article>
         </div>
+        <div className="progress-meter">
+          <div><strong>Niveau {data.level}</strong><span>{data.levelProgress} / 100 XP</span></div>
+          <progress value={data.levelProgress} max="100" aria-label="Progression du niveau"/>
+          <p>Série actuelle · {data.streak} jour(s)</p>
+          <p>Badges · {data.badges?.length ? data.badges.join(' · ') : 'Aucun badge pour le moment'}</p>
+        </div>
         {catalog.length > 0 && <div className="progress-meter">
           <div><strong>Avancement du catalogue</strong><span>{data.completedCount} / {catalog.length}</span></div>
           <progress value={percentage} max="100" aria-label="Avancement du catalogue"/>
@@ -55,6 +65,14 @@ export default function ProgressPage({ token, onChallenges }) {
               <strong>+{item.points} pts</strong>
             </article>)}</div> : <div className="empty"><p>Aucun challenge validé pour le moment.</p>
               <button className="link-button" onClick={onChallenges}>Explorer les challenges</button></div>}
+        </div>
+        <div className="progress-history">
+          <div className="progress-history-heading"><div><div className="kicker">ÉVALUATIONS</div><h2>Dernières soumissions</h2></div></div>
+          {historyError ? <p role="alert">{historyError}</p> : submissions.length ? <div className="history-list">
+            {submissions.map(item => <article key={item.id}><div><h3>{item.title}</h3>
+              <small>{item.language} · {new Date(item.submittedAt).toLocaleDateString('fr-FR')}</small></div>
+              <strong>{item.verdict}</strong></article>)}
+          </div> : <p>Aucune soumission enregistrée.</p>}
         </div>
       </>}
   </section>

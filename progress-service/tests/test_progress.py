@@ -74,7 +74,8 @@ def test_reads_only_authenticated_user():
         redis.hgetall.return_value = {}
         result = TestClient(app.app).get("/api/progress/me?userId=99", headers={"Authorization": "Bearer token"})
         assert result.status_code == 200
-        assert result.json() == {"userId": 7, "completedCount": 0, "totalPoints": 0, "challenges": []}
+        assert result.json() == {"userId": 7, "completedCount": 0, "totalPoints": 0,
+                                 "level": 1, "levelProgress": 0, "streak": 0, "badges": [], "challenges": []}
         redis.hgetall.assert_called_once_with("algoquest:progress:7")
 
 

@@ -23,7 +23,7 @@ Après un verdict accepté, le service publie dans le stream Redis `algoquest:ev
 | points | Points du challenge |
 | occurredAt | Date UTC ISO 8601 |
 
-`REDIS_URL` et `EVENT_STREAM` sont configurables. Si Redis est indisponible, la réponse est HTTP 503. Le consommateur doit dédupliquer les réussites par paire `userId` / `challengeId` pour éviter de compter plusieurs fois les points lors de nouvelles soumissions. Les soumissions ne sont pas encore archivées.
+`REDIS_URL` et `EVENT_STREAM` sont configurables. Si Redis est indisponible, la réponse est HTTP 503. Le consommateur déduplique les réussites par paire `userId` / `challengeId`. Les 100 dernières soumissions par joueur sont conservées dans Redis, sans le code source. `GET /api/submissions/me` renvoie cet historique avec un jeton Bearer.
 
 ## Indices et points
 
@@ -43,4 +43,4 @@ Construire les images `algoquest-runner:local` et `algoquest-submission:local`, 
 
 Le runner est désactivé par défaut. Sur Minikube avec Calico, lancer `.\scripts\enable-submission-runner.ps1 -Profile algoquest-isolated` depuis la racine pour vérifier le blocage réseau et activer le runner. Les jobs utilisent un compte sans jeton, un système de fichiers en lecture seule et des limites CPU, mémoire et durée. Ces mesures conviennent à une démonstration locale contrôlée. Un service public nécessite une isolation renforcée, une limitation des requêtes et une revue de sécurité.
 
-Le test de bout en bout utilise une redirection Traefik sur le port 8089. Avec le terminal de redirection ouvert, définir `ALGOQUEST_CLUSTER_URL=http://localhost:8089` puis lancer `python -m pytest submission-service/tests/test_cluster.py -q`. Le test crée un compte local et vérifie Python, JavaScript, une réponse incorrecte et la progression.
+Le test de bout en bout utilise la passerelle du cluster. Avec le terminal de redirection ouvert, définir `ALGOQUEST_CLUSTER_URL` avec son URL locale puis lancer `python -m pytest submission-service/tests/test_cluster.py -q`. Le test crée des comptes locaux et vérifie Python, JavaScript, les réponses incorrectes, les indices, la progression, l’historique et le classement. Le script de démarrage utilise le port 8088.

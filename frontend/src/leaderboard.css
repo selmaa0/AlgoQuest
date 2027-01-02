@@ -1,0 +1,7 @@
+.leaderboard-page{max-width:900px;margin:auto;display:grid;gap:16px}
+.period-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.period-tabs button{border:1px solid #cadbd1;border-radius:9px;background:white;padding:9px 16px;color:#245344;cursor:pointer}
+.period-tabs button[aria-pressed=true]{background:#205b48;color:white;border-color:#205b48}
+.rank-summary{display:flex;align-items:center;gap:10px;padding:16px;background:#e6f4eb;color:#205b48;border-radius:12px;font-weight:650}
+.rank-table{width:100%;border-collapse:collapse;background:white;border-radius:12px;overflow:hidden;text-align:left}
+.rank-table th,.rank-table td{padding:14px;border-bottom:1px solid #e1e9e3}

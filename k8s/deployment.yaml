@@ -16,15 +16,25 @@ spec:
     metadata:
       labels:
         app: algoquest
+        sidecar.istio.io/inject: "true"
 
     spec:
       containers:
         - name: algoquest
-          image: algoquest-challenge:admin-rest-v1
+          image: algoquest-challenge:pg-v1
           imagePullPolicy: IfNotPresent
           env:
             - name: USER_SERVICE_URL
               value: http://user-service:8081
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://challenge-db:5432/challenge_db
+            - name: SPRING_DATASOURCE_USERNAME
+              value: challenge_service
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: user-service-secrets
+                  key: db-password
           ports:
             - containerPort: 8080
           readinessProbe:

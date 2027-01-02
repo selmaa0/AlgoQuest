@@ -82,3 +82,14 @@ def test_hint_penalty_is_applied_once():
                 break
             time.sleep(1)
         assert progress.json()["totalPoints"] == max(0, challenge["points"] - 3)
+        history = client.get("/api/submissions/me", headers=headers)
+        history.raise_for_status()
+        assert len(history.json()) == 2
+        assert history.json()[0]["verdict"] == "Accepted"
+        for _ in range(30):
+            board = client.get("/api/leaderboard?period=weekly", headers=headers)
+            board.raise_for_status()
+            if board.json()["myRank"] is not None:
+                break
+            time.sleep(1)
+        assert board.json()["myPoints"] == max(0, challenge["points"] - 3)

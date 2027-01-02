@@ -12,7 +12,7 @@ function Invoke-ClusterCommand {
 }
 
 # Verify actual enforcement against a reachable ClusterIP before enabling execution.
-$service = (Invoke-ClusterCommand @("get", "service", "user-service", "-o", "json") | ConvertFrom-Json)
+$service = (Invoke-ClusterCommand @("get", "service", "challenge-db", "-o", "json") | ConvertFrom-Json)
 $address = $service.spec.clusterIP
 if (-not $address -or $address -eq "None") { throw "Adresse du service utilisateur indisponible." }
 $port = $service.spec.ports[0].port
@@ -29,6 +29,8 @@ kind: Pod
 metadata:
   name: $probeName
   namespace: $namespace
+  labels:
+    app: algoquest
 spec:
   automountServiceAccountToken: false
   restartPolicy: Never

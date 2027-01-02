@@ -64,6 +64,7 @@ spec:
     metadata:
       labels:
         app: submission-service
+        sidecar.istio.io/inject: "true"
     spec:
       serviceAccountName: submission-service
       securityContext:

@@ -1,6 +1,6 @@
 import json
 import os
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 import redis
@@ -41,7 +41,10 @@ def parse_event(fields):
 
 # Record a challenge only once per user, and acknowledge in the same transaction.
 APPLY = """
-redis.call('HSETNX', KEYS[1], ARGV[1], ARGV[2])
+if redis.call('HSETNX', KEYS[1], ARGV[1], ARGV[2]) == 1 then
+    redis.call('XADD', KEYS[3], '*', 'userId', ARGV[5], 'challengeId', ARGV[1],
+        'points', ARGV[6], 'occurredAt', ARGV[7], 'type', 'progress_updated')
+end
 return redis.call('XACK', KEYS[2], ARGV[3], ARGV[4])
 """
 
@@ -57,8 +60,9 @@ def process_event(client, message_id, fields):
     except (KeyError, ValueError, TypeError):
         client.eval(DEAD_LETTER, 2, STREAM, DEAD_STREAM, message_id, "InvalidEvent", GROUP)
         return False
-    client.eval(APPLY, 2, progress_key(user_id), STREAM, str(challenge_id),
-                json.dumps(value), GROUP, message_id)
+    client.eval(APPLY, 3, progress_key(user_id), STREAM, "algoquest:progress-events",
+                str(challenge_id), json.dumps(value), GROUP, message_id,
+                str(user_id), str(value["points"]), value["completedAt"])
     return True
 
 
@@ -67,5 +71,18 @@ def read_progress(client, user_id):
     challenges = [{"challengeId": int(challenge_id), **json.loads(value)}
                   for challenge_id, value in entries.items()]
     challenges.sort(key=lambda item: item["challengeId"])
-    return {"userId": user_id, "completedCount": len(challenges),
-            "totalPoints": sum(item["points"] for item in challenges), "challenges": challenges}
+    points = sum(item["points"] for item in challenges)
+    days = {datetime.fromisoformat(item["completedAt"]).date() for item in challenges}
+    today = datetime.now(timezone.utc).date()
+    cursor = today if today in days else today - timedelta(days=1)
+    streak = 0
+    while cursor in days:
+        streak += 1
+        cursor -= timedelta(days=1)
+    badges = []
+    for threshold, name in [(1, "Premier challenge"), (3, "Explorateur"), (5, "Expert")]:
+        if len(challenges) >= threshold:
+            badges.append(name)
+    return {"userId": user_id, "completedCount": len(challenges), "totalPoints": points,
+            "level": points // 100 + 1, "levelProgress": points % 100, "streak": streak,
+            "badges": badges, "challenges": challenges}

@@ -7,6 +7,7 @@ import java.util.List;
 
 public final class UserDtos {
     private UserDtos() {}
+    public record DisplayName(Long id, String username) {}
 
     public record RegisterRequest(
         @NotBlank @Email @Size(max = 254) String email,

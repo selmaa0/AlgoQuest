@@ -1,0 +1,56 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: challenge-db
+spec:
+  selector:
+    app: challenge-db
+  ports:
+    - port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: challenge-db
+spec:
+  serviceName: challenge-db
+  replicas: 1
+  selector:
+    matchLabels:
+      app: challenge-db
+  template:
+    metadata:
+      labels:
+        app: challenge-db
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          env:
+            - name: POSTGRES_DB
+              value: challenge_db
+            - name: POSTGRES_USER
+              value: challenge_service
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: user-service-secrets
+                  key: db-password
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "challenge_service", "-d", "challenge_db"]
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi

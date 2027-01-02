@@ -12,6 +12,7 @@ services:
       - challenge-service
       - submission-service
       - progress-service
+      - leaderboard-service
   frontend:
     build: ./frontend
   user-db:
@@ -44,8 +45,27 @@ services:
     build: ./challenge-service
     environment:
       USER_SERVICE_URL: http://user-service:8081
+      SPRING_DATASOURCE_URL: jdbc:postgresql://challenge-db:5432/challenge_db
+      SPRING_DATASOURCE_USERNAME: challenge_service
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-algoquest_local_dev}
     depends_on:
-      - user-service
+      user-service:
+        condition: service_started
+      challenge-db:
+        condition: service_healthy
+  challenge-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: challenge_db
+      POSTGRES_USER: challenge_service
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-algoquest_local_dev}
+    volumes:
+      - challenge-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U challenge_service -d challenge_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
   redis:
     image: redis:7-alpine
     command: ["redis-server", "--appendonly", "yes"]
@@ -81,6 +101,25 @@ services:
       - redis
       - progress-service
     restart: unless-stopped
+  leaderboard-service:
+    image: algoquest-leaderboard:local
+    build: ./leaderboard-service
+    environment:
+      REDIS_URL: redis://redis:6379
+      USER_SERVICE_URL: http://user-service:8081
+    depends_on:
+      - redis
+      - user-service
+    restart: unless-stopped
+  leaderboard-worker:
+    image: algoquest-leaderboard:local
+    command: ["python", "worker.py"]
+    environment:
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      - leaderboard-service
+    restart: unless-stopped
 volumes:
   user-data:
+  challenge-data:
   redis-data:

@@ -12,6 +12,7 @@ export default defineConfig(({ mode }) => {
         '/api/challenges': env.CHALLENGE_API_URL || 'http://localhost:8080',
         '/api/submissions': env.SUBMISSION_API_URL || 'http://localhost:8083',
         '/api/progress': env.PROGRESS_API_URL || 'http://localhost:8084',
+        '/api/leaderboard': env.LEADERBOARD_API_URL || 'http://localhost:8085',
       },
     },
   }

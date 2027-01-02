@@ -1,0 +1,47 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: user-db-access
+spec:
+  podSelector:
+    matchLabels: {app: user-db}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: user-service}
+      ports:
+        - {protocol: TCP, port: 5432}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: challenge-db-access
+spec:
+  podSelector:
+    matchLabels: {app: challenge-db}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: algoquest}
+      ports:
+        - {protocol: TCP, port: 5432}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis-access
+spec:
+  podSelector:
+    matchLabels: {app: redis}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app: submission-service}}
+        - podSelector: {matchLabels: {app: progress-service}}
+        - podSelector: {matchLabels: {app: progress-worker}}
+        - podSelector: {matchLabels: {app: leaderboard-service}}
+        - podSelector: {matchLabels: {app: leaderboard-worker}}
+      ports:
+        - {protocol: TCP, port: 6379}

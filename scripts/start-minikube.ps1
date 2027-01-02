@@ -2,7 +2,8 @@ param(
     [string]$Profile = "algoquest-isolated",
     [switch]$NoForward,
     [switch]$Refresh,
-    [switch]$EnableRunner
+    [switch]$EnableRunner,
+    [switch]$EnableMesh
 )
 
 $ErrorActionPreference = "Stop"
@@ -24,21 +25,22 @@ try {
     Invoke-CheckedCommand docker @("info", "--format", "{{.ServerVersion}}")
     & minikube -p $Profile status *> $null
     if ($LASTEXITCODE -ne 0) {
-        Invoke-CheckedCommand minikube @("-p", $Profile, "start", "--driver=docker", "--cni=calico", "--preload=false")
+        Invoke-CheckedCommand minikube @("-p", $Profile, "start", "--driver=docker", "--cni=calico", "--memory=5120", "--preload=false")
     }
     Invoke-CheckedCommand minikube @("-p", $Profile, "addons", "enable", "traefik")
 
     $images = @(
         @{ Tag = "algoquest-user:local"; Context = "./user-service" },
-        @{ Tag = "algoquest-challenge:admin-rest-v1"; Context = "./challenge-service" },
-        @{ Tag = "algoquest-frontend:react-v8"; Context = "./frontend" },
+        @{ Tag = "algoquest-challenge:pg-v1"; Context = "./challenge-service" },
+        @{ Tag = "algoquest-frontend:react-v9"; Context = "./frontend" },
         @{ Tag = "algoquest-runner:local"; Context = "./submission-runner" },
         @{ Tag = "algoquest-submission:local"; Context = "./submission-service" },
-        @{ Tag = "algoquest-progress:local"; Context = "./progress-service" }
+        @{ Tag = "algoquest-progress:local"; Context = "./progress-service" },
+        @{ Tag = "algoquest-leaderboard:local"; Context = "./leaderboard-service" }
     )
     foreach ($image in $images) {
         Invoke-CheckedCommand docker @("build", "-t", $image.Tag, $image.Context)
-        Invoke-CheckedCommand minikube @("-p", $Profile, "image", "load", $image.Tag)
+        Invoke-CheckedCommand minikube @("-p", $Profile, "image", "load", $image.Tag, "--overwrite=true")
     }
 
     $existingSecret = & minikube -p $Profile kubectl -- get secret user-service-secrets --ignore-not-found -o name
@@ -61,22 +63,31 @@ try {
     }
 
     Invoke-CheckedCommand minikube @("-p", $Profile, "kubectl", "--", "apply", "-f", "k8s/user-service")
-    Invoke-CheckedCommand minikube @("-p", $Profile, "kubectl", "--", "apply", "-f", "k8s/deployment.yaml", "-f", "k8s/service.yaml", "-f", "k8s/frontend.yaml", "-f", "k8s/submission-service.yaml", "-f", "k8s/progress-service.yaml")
-    Invoke-CheckedCommand minikube @("-p", $Profile, "kubectl", "--", "apply", "-f", "k8s/ingress.yml", "-f", "k8s/ingress-local.yml")
+    Invoke-CheckedCommand minikube @("-p", $Profile, "kubectl", "--", "apply", "-f", "k8s/challenge-db.yaml", "-f", "k8s/deployment.yaml", "-f", "k8s/service.yaml", "-f", "k8s/frontend.yaml", "-f", "k8s/submission-service.yaml", "-f", "k8s/progress-service.yaml", "-f", "k8s/leaderboard.yaml")
+    Invoke-CheckedCommand minikube @("-p", $Profile, "kubectl", "--", "apply", "-f", "k8s/ingress.yml", "-f", "k8s/ingress-local.yml", "-f", "k8s/data-network-policies.yaml")
     if ($Refresh) {
-        foreach ($deployment in @("user-service", "algoquest-deployment", "frontend", "submission-service", "progress-service", "progress-worker")) {
+        foreach ($deployment in @("user-service", "algoquest-deployment", "frontend", "submission-service", "progress-service", "progress-worker", "leaderboard-service", "leaderboard-worker")) {
             Invoke-CheckedCommand minikube @("-p", $Profile, "kubectl", "--", "rollout", "restart", "deployment/$deployment")
         }
     }
-    foreach ($deployment in @("user-service", "algoquest-deployment", "frontend", "submission-service", "progress-service", "progress-worker")) {
+    foreach ($deployment in @("user-service", "algoquest-deployment", "frontend", "submission-service", "progress-service", "progress-worker", "leaderboard-service", "leaderboard-worker")) {
         Invoke-CheckedCommand minikube @("-p", $Profile, "kubectl", "--", "rollout", "status", "deployment/$deployment", "--timeout=180s")
     }
     if ($EnableRunner) {
         & (Join-Path $PSScriptRoot "enable-submission-runner.ps1") -Profile $Profile
     }
+    if ($EnableMesh) {
+        & (Join-Path $PSScriptRoot "install-istioctl.ps1")
+        & (Join-Path $PSScriptRoot "enable-mesh.ps1") -Profile $Profile
+    }
     if (-not $NoForward) {
         Write-Host "Ouvrir http://localhost:8088/ . Ctrl+C arrête la redirection."
-        Invoke-CheckedCommand minikube @("-p", $Profile, "kubectl", "--", "-n", "kube-system", "port-forward", "service/traefik", "8088:80", "--address", "127.0.0.1")
+        $mesh = & minikube -p $Profile kubectl -- get peerauthentication algoquest-strict --ignore-not-found -o name 2>$null
+        if ($LASTEXITCODE -eq 0 -and $mesh) {
+            Invoke-CheckedCommand minikube @("-p", $Profile, "kubectl", "--", "-n", "istio-system", "port-forward", "service/istio-ingressgateway", "8088:80", "--address", "127.0.0.1")
+        } else {
+            Invoke-CheckedCommand minikube @("-p", $Profile, "kubectl", "--", "-n", "kube-system", "port-forward", "service/traefik", "8088:80", "--address", "127.0.0.1")
+        }
     }
 } finally {
     Pop-Location

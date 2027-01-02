@@ -4,6 +4,7 @@ import com.algoquest.users.entity.*;
 import com.algoquest.users.web.UserDtos.*;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -53,6 +54,14 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public UserView profile(Long id) { return UserView.from(findUser(id)); }
+
+    @Transactional(readOnly = true)
+    public List<DisplayName> displayNames(List<Long> ids) {
+        if (ids == null || ids.size() > 50 || ids.stream().anyMatch(id -> id == null || id <= 0)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Identifiants invalides");
+        }
+        return repository.findAllById(ids).stream().map(user -> new DisplayName(user.getId(), user.getUsername())).toList();
+    }
 
     @Transactional(readOnly = true)
     public UserPage listUsersAs(Long actorId, int page, int size) {

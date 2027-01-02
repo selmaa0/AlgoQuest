@@ -13,6 +13,7 @@ from kubernetes import client, config
 from kubernetes.client.exceptions import ApiException
 from pydantic import BaseModel, Field
 from scoring import hint_status, publish_completed, reveal_hint
+import history
 
 app = FastAPI(title="AlgoQuest Submission Service")
 log = logging.getLogger("submission-service")
@@ -137,6 +138,14 @@ def health():
     return {"status": "UP"}
 
 
+@app.get("/api/submissions/me")
+def my_submissions(authorization: str | None = Header(default=None)):
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(401, "Jeton Bearer requis")
+    user = fetch_json(USER_URL + "/api/users/me", authorization)
+    return history.recent(user["id"])
+
+
 @app.post("/api/submissions/hint")
 def hint(body: HintRequest, authorization: str | None = Header(default=None)):
     if not authorization or not authorization.lower().startswith("bearer "):
@@ -169,4 +178,5 @@ def submit(body: Submission, authorization: str | None = Header(default=None)):
     results = run_job(body.language, body.code, [case["input"] for case in cases])
     verdict = evaluate(results, cases)
     scoring = publish_completed(user["id"], challenge) if verdict == "Accepted" else {}
+    history.record(user["id"], challenge, body.language, verdict, scoring)
     return {"verdict": verdict, "passed": verdict == "Accepted", "testCount": len(cases), **scoring}

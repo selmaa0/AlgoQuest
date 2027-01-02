@@ -11,10 +11,11 @@ spec:
     metadata:
       labels:
         app: frontend
+        sidecar.istio.io/inject: "true"
     spec:
       containers:
         - name: frontend
-          image: algoquest-frontend:react-v8
+          image: algoquest-frontend:react-v9
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80

@@ -58,6 +58,7 @@ spec:
     metadata:
       labels:
         app: progress-service
+        sidecar.istio.io/inject: "true"
     spec:
       automountServiceAccountToken: false
       securityContext:
@@ -117,6 +118,7 @@ spec:
     metadata:
       labels:
         app: progress-worker
+        sidecar.istio.io/inject: "true"
     spec:
       automountServiceAccountToken: false
       securityContext:
