@@ -1,0 +1,18 @@
+# Use the published application images with compose.yaml.
+services:
+  frontend:
+    image: salmamahidat/algoquest-frontend:mlsd-2027-v1
+  user-service:
+    image: salmamahidat/algoquest-user:mlsd-2027-v1
+  challenge-service:
+    image: salmamahidat/algoquest-challenge:mlsd-2027-v1
+  submission-service:
+    image: salmamahidat/algoquest-submission:mlsd-2027-v1
+  progress-service:
+    image: salmamahidat/algoquest-progress:mlsd-2027-v1
+  progress-worker:
+    image: salmamahidat/algoquest-progress:mlsd-2027-v1
+  leaderboard-service:
+    image: salmamahidat/algoquest-leaderboard:mlsd-2027-v1
+  leaderboard-worker:
+    image: salmamahidat/algoquest-leaderboard:mlsd-2027-v1

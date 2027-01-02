@@ -3,7 +3,8 @@ param(
     [switch]$NoForward,
     [switch]$Refresh,
     [switch]$EnableRunner,
-    [switch]$EnableMesh
+    [switch]$EnableMesh,
+    [switch]$FromDockerHub
 )
 
 $ErrorActionPreference = "Stop"
@@ -30,16 +31,22 @@ try {
     Invoke-CheckedCommand minikube @("-p", $Profile, "addons", "enable", "traefik")
 
     $images = @(
-        @{ Tag = "algoquest-user:local"; Context = "./user-service" },
-        @{ Tag = "algoquest-challenge:pg-v1"; Context = "./challenge-service" },
-        @{ Tag = "algoquest-frontend:react-v9"; Context = "./frontend" },
-        @{ Tag = "algoquest-runner:local"; Context = "./submission-runner" },
-        @{ Tag = "algoquest-submission:local"; Context = "./submission-service" },
-        @{ Tag = "algoquest-progress:local"; Context = "./progress-service" },
-        @{ Tag = "algoquest-leaderboard:local"; Context = "./leaderboard-service" }
+        @{ Tag = "algoquest-user:local"; Context = "./user-service"; Hub = "algoquest-user" },
+        @{ Tag = "algoquest-challenge:pg-v1"; Context = "./challenge-service"; Hub = "algoquest-challenge" },
+        @{ Tag = "algoquest-frontend:react-v9"; Context = "./frontend"; Hub = "algoquest-frontend" },
+        @{ Tag = "algoquest-runner:local"; Context = "./submission-runner"; Hub = "algoquest-runner" },
+        @{ Tag = "algoquest-submission:local"; Context = "./submission-service"; Hub = "algoquest-submission" },
+        @{ Tag = "algoquest-progress:local"; Context = "./progress-service"; Hub = "algoquest-progress" },
+        @{ Tag = "algoquest-leaderboard:local"; Context = "./leaderboard-service"; Hub = "algoquest-leaderboard" }
     )
     foreach ($image in $images) {
-        Invoke-CheckedCommand docker @("build", "-t", $image.Tag, $image.Context)
+        if ($FromDockerHub) {
+            $published = "salmamahidat/$($image.Hub):mlsd-2027-v1"
+            Invoke-CheckedCommand docker @("pull", $published)
+            Invoke-CheckedCommand docker @("tag", $published, $image.Tag)
+        } else {
+            Invoke-CheckedCommand docker @("build", "-t", $image.Tag, $image.Context)
+        }
         Invoke-CheckedCommand minikube @("-p", $Profile, "image", "load", $image.Tag, "--overwrite=true")
     }
 

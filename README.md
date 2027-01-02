@@ -20,7 +20,7 @@ Les services communiquent par REST. Après une correction acceptée, Submission 
 Installer Git et Docker Desktop en mode conteneurs Linux.
 
 ```powershell
-git clone --branch feature/project-completion https://github.com/selmaa0/AlgoQuest.git
+git clone https://github.com/selmaa0/AlgoQuest.git
 Set-Location AlgoQuest
 docker compose up --build -d
 ```
@@ -35,6 +35,22 @@ docker compose down
 
 Les volumes restent présents après `down`. Les valeurs par défaut de Compose sont réservées au développement local.
 
+## Démarrage avec les images Docker Hub
+
+Depuis la racine du dépôt, avec Docker Desktop en mode conteneurs Linux.
+
+```powershell
+docker compose -f compose.yaml -f compose.hub.yaml pull
+docker compose -f compose.yaml -f compose.hub.yaml up -d --no-build
+docker compose -f compose.yaml -f compose.hub.yaml ps
+```
+
+Ouvrir http://localhost:8088/ . Les images applicatives sont téléchargées depuis Docker Hub. PostgreSQL, Redis et Nginx utilisent leurs images officielles. Aucun build local n’est nécessaire. La correction serveur reste désactivée en Compose. Pour utiliser Kubernetes et Istio, suivre la section suivante.
+
+```powershell
+docker compose -f compose.yaml -f compose.hub.yaml down
+```
+
 ## Kubernetes et service mesh
 
 Installer Docker Desktop et Minikube. Prévoir idéalement 5 Go de mémoire pour le nœud avec Istio. Démarrer Docker Desktop puis lancer depuis la racine du dépôt.
@@ -42,6 +58,14 @@ Installer Docker Desktop et Minikube. Prévoir idéalement 5 Go de mémoire pour
 ```powershell
 .\scripts\start-minikube.ps1 -EnableRunner -EnableMesh
 ```
+
+Pour utiliser les images applicatives publiées sur Docker Hub au lieu de les construire, lancer
+
+```powershell
+.\scripts\start-minikube.ps1 -FromDockerHub -EnableRunner -EnableMesh -Refresh
+```
+
+Le script télécharge les sept images, les charge dans Minikube et redémarre les déploiements avec `-Refresh`. Istio, Minikube et les images d’infrastructure nécessitent toujours un accès Internet au premier démarrage.
 
 Le script construit et charge les images, crée les secrets locaux si nécessaire et déploie les ressources Kubernetes. Calico applique les NetworkPolicies. Le script vérifie l’isolation du runner avant d’activer les soumissions. L’option `-EnableMesh` installe Istio, injecte les sidecars applicatifs et configure Gateway, VirtualService et mTLS strict. Ouvrir http://localhost:8088/ et conserver le terminal ouvert pour maintenir la redirection.
 
