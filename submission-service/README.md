@@ -25,6 +25,14 @@ Après un verdict accepté, le service publie dans le stream Redis `algoquest:ev
 
 `REDIS_URL` et `EVENT_STREAM` sont configurables. Si Redis est indisponible, la réponse est HTTP 503. Le consommateur doit dédupliquer les réussites par paire `userId` / `challengeId` pour éviter de compter plusieurs fois les points lors de nouvelles soumissions. Les soumissions ne sont pas encore archivées.
 
+## Indices et points
+
+`GET /api/submissions/hint/{challengeId}` indique si un indice est disponible ou déjà débloqué. `POST /api/submissions/hint` avec `{"challengeId": 1}` le débloque. Les deux routes exigent un jeton Bearer.
+
+Le premier indice débloqué avant la réussite réduit les points gagnés de 3 au maximum, sans descendre sous zéro. Une nouvelle consultation ne coûte rien de plus. Une réussite déjà enregistrée ne perd aucun point. Redis conserve le déblocage et empêche l’attribution répétée des points.
+
+La réponse de soumission inclut `awardedPoints`, `hintPenalty` et `alreadyCompleted` en cas de réussite.
+
 ## Tests
 
 Installer les dépendances de `requirements-dev.txt`, puis exécuter `python -m pytest submission-service/tests -q` depuis la racine. Le test du moteur nécessite Python et Node.js.

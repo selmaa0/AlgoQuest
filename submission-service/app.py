@@ -4,16 +4,15 @@ import logging
 import os
 import time
 import uuid
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
 import httpx
-import redis
 from fastapi import FastAPI, Header, HTTPException
 from kubernetes import client, config
 from kubernetes.client.exceptions import ApiException
 from pydantic import BaseModel, Field
+from scoring import hint_status, publish_completed, reveal_hint
 
 app = FastAPI(title="AlgoQuest Submission Service")
 log = logging.getLogger("submission-service")
@@ -28,6 +27,10 @@ class Submission(BaseModel):
     challengeId: int = Field(gt=0)
     language: Literal["javascript", "python"]
     code: str = Field(min_length=1, max_length=20000)
+
+
+class HintRequest(BaseModel):
+    challengeId: int = Field(gt=0)
 
 
 def fetch_json(url, authorization=None):
@@ -116,20 +119,6 @@ def run_job(language, code, inputs):
                 pass  # The TTL controller removes completed jobs.
 
 
-def publish_completed(user_id, challenge):
-    event = {
-        "eventId": str(uuid.uuid4()), "type": "challenge_completed",
-        "userId": str(user_id), "challengeId": str(challenge["id"]),
-        "points": str(challenge["points"]), "occurredAt": datetime.now(timezone.utc).isoformat(),
-    }
-    try:
-        with redis.Redis.from_url(os.getenv("REDIS_URL", "redis://redis:6379"),
-                                  socket_connect_timeout=3, socket_timeout=3) as connection:
-            connection.xadd(os.getenv("EVENT_STREAM", "algoquest:events"), event)
-    except redis.RedisError as exc:
-        raise HTTPException(503, "Publication de la réussite indisponible") from exc
-
-
 def evaluate(results, cases):
     if results.get("error"):
         return results["error"] if results["error"] in ("TimeLimitExceeded", "ExecutionError") else "ExecutionError"
@@ -148,6 +137,26 @@ def health():
     return {"status": "UP"}
 
 
+@app.post("/api/submissions/hint")
+def hint(body: HintRequest, authorization: str | None = Header(default=None)):
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(401, "Jeton Bearer requis")
+    user = fetch_json(USER_URL + "/api/users/me", authorization)
+    challenge = fetch_json(CHALLENGE_URL + "/api/challenges/" + str(body.challengeId))
+    return reveal_hint(user["id"], challenge)
+
+
+@app.get("/api/submissions/hint/{challenge_id}")
+def get_hint_status(challenge_id: int, authorization: str | None = Header(default=None)):
+    if challenge_id <= 0:
+        raise HTTPException(422, "Identifiant invalide")
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(401, "Jeton Bearer requis")
+    user = fetch_json(USER_URL + "/api/users/me", authorization)
+    challenge = fetch_json(CHALLENGE_URL + "/api/challenges/" + str(challenge_id))
+    return hint_status(user["id"], challenge)
+
+
 @app.post("/api/submissions")
 def submit(body: Submission, authorization: str | None = Header(default=None)):
     if not authorization or not authorization.lower().startswith("bearer "):
@@ -159,6 +168,5 @@ def submit(body: Submission, authorization: str | None = Header(default=None)):
         raise HTTPException(422, "Aucun jeu de tests configuré pour ce challenge")
     results = run_job(body.language, body.code, [case["input"] for case in cases])
     verdict = evaluate(results, cases)
-    if verdict == "Accepted":
-        publish_completed(user["id"], challenge)
-    return {"verdict": verdict, "passed": verdict == "Accepted", "testCount": len(cases)}
+    scoring = publish_completed(user["id"], challenge) if verdict == "Accepted" else {}
+    return {"verdict": verdict, "passed": verdict == "Accepted", "testCount": len(cases), **scoring}

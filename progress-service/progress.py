@@ -30,7 +30,13 @@ def parse_event(fields):
     occurred = datetime.fromisoformat(fields["occurredAt"].replace("Z", "+00:00"))
     if occurred.tzinfo is None:
         raise ValueError("Timestamp must include timezone")
-    return user_id, challenge_id, {"points": points, "completedAt": occurred.isoformat()}
+    value = {"points": points, "completedAt": occurred.isoformat()}
+    if "hintPenalty" in fields:
+        penalty = int(fields["hintPenalty"])
+        if not 0 <= penalty <= 3:
+            raise ValueError("Invalid hint penalty")
+        value["hintPenalty"] = penalty
+    return user_id, challenge_id, value
 
 
 # Record a challenge only once per user, and acknowledge in the same transaction.

@@ -51,7 +51,7 @@ def test_authentication_and_event():
     assert client.post("/api/submissions", json=body).status_code == 401
     with patch.object(service, "fetch_json", side_effect=[{"id": 7}, {"id": 1, "title": "Factorielle", "points": 10}]), \
          patch.object(service, "run_job", return_value={"results": [1, 120, 40320, 1]}), \
-         patch.object(service, "publish_completed") as publish:
+         patch.object(service, "publish_completed", return_value={"awardedPoints": 10, "hintPenalty": 0, "alreadyCompleted": False}) as publish:
         response = client.post("/api/submissions", json=body, headers={"Authorization": "Bearer test"})
         assert response.json()["verdict"] == "Accepted"
         publish.assert_called_once_with(7, {"id": 1, "title": "Factorielle", "points": 10})

@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: algoquest-frontend:react-v6
+          image: algoquest-frontend:react-v7
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80
