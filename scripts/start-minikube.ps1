@@ -24,8 +24,12 @@ try {
         }
     }
     Invoke-CheckedCommand docker @("info", "--format", "{{.ServerVersion}}")
-    & minikube -p $Profile status *> $null
-    if ($LASTEXITCODE -ne 0) {
+    $running = $false
+    try {
+        & minikube -p $Profile status *> $null
+        $running = $LASTEXITCODE -eq 0
+    } catch { $running = $false }
+    if (-not $running) {
         Invoke-CheckedCommand minikube @("-p", $Profile, "start", "--driver=docker", "--cni=calico", "--memory=5120", "--preload=false")
     }
     Invoke-CheckedCommand minikube @("-p", $Profile, "addons", "enable", "traefik")
