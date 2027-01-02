@@ -37,10 +37,10 @@ Installer Git, Docker Desktop, Minikube et PowerShell. Démarrer Docker Desktop 
 ```powershell
 git clone --branch feature/progress-service https://github.com/selmaa0/AlgoQuest.git
 Set-Location AlgoQuest
-.\scripts\start-minikube.ps1
+.\scripts\start-minikube.ps1 -EnableRunner
 ```
 
-Le script démarre le profil Minikube `algoquest-dev`, construit les images, crée un Secret local si nécessaire et applique les manifests Kubernetes. Il lance ensuite la redirection vers Traefik. Ouvrir http://localhost:8088/ . Garder le terminal ouvert pour conserver la redirection.
+Le script démarre le profil Minikube `algoquest-isolated` avec Calico, construit les images, crée un Secret local si nécessaire et applique les manifests Kubernetes. Avec `-EnableRunner`, il vérifie le blocage réseau avant d’activer les soumissions. Il lance ensuite la redirection vers Traefik. Ouvrir http://localhost:8088/ . Garder le terminal ouvert pour conserver la redirection. Si Docker Compose utilise déjà ce port, arrêter Compose ou lancer manuellement une redirection sur un autre port.
 
 Le premier démarrage peut prendre plusieurs minutes. Si le port 8088 est occupé, arrêter l’ancienne redirection avant de relancer. Le script accepte `-NoForward` pour démarrer sans redirection et `-Profile nom-du-profil` pour choisir un autre profil. Une nouvelle exécution conserve le Secret existant. Les comptes PostgreSQL restent associés au volume du cluster.
 
@@ -49,15 +49,15 @@ Pour reconstruire et redémarrer les déploiements existants, utiliser `-Refresh
 ## Vérifications
 
 ```powershell
-minikube -p algoquest-dev kubectl -- get pods,services,ingress
-minikube -p algoquest-dev kubectl -- get pods -n kube-system
+minikube -p algoquest-isolated kubectl -- get pods,services,ingress
+minikube -p algoquest-isolated kubectl -- get pods -n kube-system
 ```
 
 Après inscription, la connexion et le catalogue sont disponibles depuis l’interface. Les tests de l’éditeur s’exécutent localement dans le navigateur.
 
 ## Soumissions côté serveur
 
-Le déploiement installe Submission Service avec le runner **désactivé**. Le cluster doit utiliser un CNI qui applique réellement les NetworkPolicies avant toute activation. Le profil de démonstration utilisé pour les premiers tests ne bloquait pas les connexions avec une politique de refus. Vérifier l’isolation avec des pods de test avant d’activer `RUNNER_ENABLED`.
+Le déploiement installe Submission Service avec le runner désactivé. L’option `-EnableRunner` vérifie le blocage réseau avec deux pods de test avant l’activation. Pour un cluster déjà déployé, lancer `.\scripts\enable-submission-runner.ps1 -Profile algoquest-isolated`. Une nouvelle application du manifest Submission Service rétablit la valeur désactivée.
 
 Redis doit être disponible à l’adresse `REDIS_URL` du déploiement. Le contrat des événements et les limites sont décrits dans [submission-service/README.md](submission-service/README.md). Progress Service et Redis sont inclus dans les manifests fournis. Ne pas activer les jobs de code soumis sur un cluster sans isolation vérifiée.
 

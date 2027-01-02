@@ -1,7 +1,8 @@
 param(
-    [string]$Profile = "algoquest-dev",
+    [string]$Profile = "algoquest-isolated",
     [switch]$NoForward,
-    [switch]$Refresh
+    [switch]$Refresh,
+    [switch]$EnableRunner
 )
 
 $ErrorActionPreference = "Stop"
@@ -21,7 +22,10 @@ try {
         }
     }
     Invoke-CheckedCommand docker @("info", "--format", "{{.ServerVersion}}")
-    Invoke-CheckedCommand minikube @("-p", $Profile, "start", "--driver=docker")
+    & minikube -p $Profile status *> $null
+    if ($LASTEXITCODE -ne 0) {
+        Invoke-CheckedCommand minikube @("-p", $Profile, "start", "--driver=docker", "--cni=calico", "--preload=false")
+    }
     Invoke-CheckedCommand minikube @("-p", $Profile, "addons", "enable", "traefik")
 
     $images = @(
@@ -66,6 +70,9 @@ try {
     }
     foreach ($deployment in @("user-service", "algoquest-deployment", "frontend", "submission-service", "progress-service", "progress-worker")) {
         Invoke-CheckedCommand minikube @("-p", $Profile, "kubectl", "--", "rollout", "status", "deployment/$deployment", "--timeout=180s")
+    }
+    if ($EnableRunner) {
+        & (Join-Path $PSScriptRoot "enable-submission-runner.ps1") -Profile $Profile
     }
     if (-not $NoForward) {
         Write-Host "Ouvrir http://localhost:8088/ . Ctrl+C arrête la redirection."

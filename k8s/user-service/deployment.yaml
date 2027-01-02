@@ -62,6 +62,12 @@ spec:
                   name: user-admin
                   key: password
                   optional: true
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8081
+            periodSeconds: 5
+            failureThreshold: 60
           readinessProbe:
             httpGet:
               path: /actuator/health/readiness

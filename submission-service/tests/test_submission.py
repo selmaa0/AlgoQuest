@@ -36,7 +36,7 @@ def test_job_uses_restricted_pod_and_cleans_up(monkeypatch):
          patch.object(service.client, "BatchV1Api") as batch, \
          patch.object(service.client, "CoreV1Api") as core:
         core.return_value.list_namespaced_pod.return_value.items = [pod]
-        core.return_value.read_namespaced_pod_log.return_value = '{"results":[1]}'
+        core.return_value.read_namespaced_pod_log.return_value.data = b'{"results":[1]}'
         assert service.run_job("python", "def solve(s): return 1", ["0"]) == {"results": [1]}
         namespace, job = batch.return_value.create_namespaced_job.call_args.args
         assert namespace == service.RUNNER_NAMESPACE

@@ -1,5 +1,6 @@
 import base64
 import json
+import logging
 import os
 import time
 import uuid
@@ -15,6 +16,7 @@ from kubernetes.client.exceptions import ApiException
 from pydantic import BaseModel, Field
 
 app = FastAPI(title="AlgoQuest Submission Service")
+log = logging.getLogger("submission-service")
 SUITES = json.loads(Path(__file__).with_name("suites.json").read_text(encoding="utf-8"))
 USER_URL = os.getenv("USER_SERVICE_URL", "http://user-service:8081")
 CHALLENGE_URL = os.getenv("CHALLENGE_SERVICE_URL", "http://algoquest-service:8080")
@@ -93,13 +95,18 @@ def run_job(language, code, inputs):
             for item in pods:
                 phase = item.status.phase
                 if phase == "Succeeded":
-                    raw = core.read_namespaced_pod_log(item.metadata.name, RUNNER_NAMESPACE, limit_bytes=65536)
-                    return json.loads(raw)
+                    response = core.read_namespaced_pod_log(item.metadata.name, RUNNER_NAMESPACE,
+                                                            limit_bytes=65536, _preload_content=False)
+                    try:
+                        return json.loads(response.data)
+                    finally:
+                        response.release_conn()
                 if phase == "Failed":
                     return {"error": "ExecutionError"}
             time.sleep(0.5)
         return {"error": "TimeLimitExceeded"}
     except (ApiException, ValueError, OSError) as exc:
+        log.exception("Kubernetes runner failed")
         raise HTTPException(503, "Exécution Kubernetes indisponible") from exc
     finally:
         if created:
