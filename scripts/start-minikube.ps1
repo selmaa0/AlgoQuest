@@ -31,7 +31,7 @@ try {
     $images = @(
         @{ Tag = "algoquest-user:local"; Context = "./user-service" },
         @{ Tag = "algoquest-challenge:admin-rest-v1"; Context = "./challenge-service" },
-        @{ Tag = "algoquest-frontend:react-v7"; Context = "./frontend" },
+        @{ Tag = "algoquest-frontend:react-v8"; Context = "./frontend" },
         @{ Tag = "algoquest-runner:local"; Context = "./submission-runner" },
         @{ Tag = "algoquest-submission:local"; Context = "./submission-service" },
         @{ Tag = "algoquest-progress:local"; Context = "./progress-service" }

@@ -176,7 +176,6 @@ export default function Solver({ challenge, token, onBack }) {
           <div className="output" aria-live="polite"><strong>Sortie</strong><pre>{result
             ? [...(result.logs || []), result.error ? 'Erreur : ' + result.error : result.result].join('\n')
             : 'Exécutez le code pour voir le résultat.'}</pre></div>
-          <small>Exécuter teste cette entrée dans le navigateur. Soumettre vérifie les cas du serveur.</small>
         </details>
       </div>
     </div>
